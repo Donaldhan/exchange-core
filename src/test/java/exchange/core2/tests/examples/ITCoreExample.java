@@ -22,6 +22,17 @@ import org.junit.jupiter.api.Test;
 @Slf4j
 public class ITCoreExample {
 
+    /**
+     * ITCoreExample.sampleTest() 是最完整的「怎么用这个应用」示例：
+     *
+     * 1. `ExchangeCore.builder().resultsConsumer(...).build()` + `startup()`；
+     * 2. 注册 symbol、创建用户、入金；
+     * 3. GTC 买单 → IOC 卖单成交；
+     * 4. 查 L2 订单簿、改价、撤单；
+     * 5. 用 `SingleUserReportQuery` / `TotalCurrencyBalanceReportQuery` 查余额和手续费。
+     *
+     * @throws Exception
+     */
     @Test
     public void sampleTest() throws Exception {
 
@@ -144,8 +155,11 @@ public class ITCoreExample {
                 .symbol(symbolXbtLtc)
                 .build());
 
-        System.out.println("ApiPlaceOrder 1 result: " + future.get());
+        System.out.println("####ApiPlaceOrder 1 result: " + future.get());
 
+        // request order book
+        CompletableFuture<L2MarketData> orderBookFuture = api.requestOrderBookAsync(symbolXbtLtc, 10);
+        System.out.println("====L2MarketData ApiOrderBookRequest result: " + orderBookFuture.get());
 
         // second user places Immediate-or-Cancel Ask (Sell) order
         // he assumes wost rate to sell 152.5 LTC for 1 BTC
@@ -159,12 +173,12 @@ public class ITCoreExample {
                 .symbol(symbolXbtLtc)
                 .build());
 
-        System.out.println("ApiPlaceOrder 2 result: " + future.get());
+        System.out.println("####ApiPlaceOrder 2 result: " + future.get());
 
 
         // request order book
-        CompletableFuture<L2MarketData> orderBookFuture = api.requestOrderBookAsync(symbolXbtLtc, 10);
-        System.out.println("ApiOrderBookRequest result: " + orderBookFuture.get());
+        orderBookFuture = api.requestOrderBookAsync(symbolXbtLtc, 10);
+        System.out.println("====L2MarketData ApiOrderBookRequest result: " + orderBookFuture.get());
 
 
         // first user moves remaining order to price 1.53 LTC
@@ -175,7 +189,11 @@ public class ITCoreExample {
                 .symbol(symbolXbtLtc)
                 .build());
 
-        System.out.println("ApiMoveOrder 2 result: " + future.get());
+        System.out.println("####ApiMoveOrder 2 result: " + future.get());
+
+        // request order book
+        orderBookFuture = api.requestOrderBookAsync(symbolXbtLtc, 10);
+        System.out.println("====L2MarketData ApiOrderBookRequest result: " + orderBookFuture.get());
 
         // first user cancel remaining order
         future = api.submitCommandAsync(ApiCancelOrder.builder()
@@ -184,7 +202,11 @@ public class ITCoreExample {
                 .symbol(symbolXbtLtc)
                 .build());
 
-        System.out.println("ApiCancelOrder 2 result: " + future.get());
+        System.out.println("####ApiCancelOrder 2 result: " + future.get());
+
+        // request order book
+        orderBookFuture = api.requestOrderBookAsync(symbolXbtLtc, 10);
+        System.out.println("====L2MarketData ApiOrderBookRequest result: " + orderBookFuture.get());
 
         // check balances
         Future<SingleUserReportResult> report1 = api.processReport(new SingleUserReportQuery(301), 0);
@@ -206,6 +228,11 @@ public class ITCoreExample {
         // check fees collected
         Future<TotalCurrencyBalanceReportResult> totalsReport = api.processReport(new TotalCurrencyBalanceReportQuery(), 0);
         System.out.println("LTC fees collected: " + totalsReport.get().getFees().get(currencyCodeLtc));
+
+
+        // check balances
+        report1 = api.processReport(new SingleUserReportQuery(301), 0);
+        System.out.println("SingleUserReportQuery 1 accounts: " + report1.get().getAccounts());
 
     }
 }

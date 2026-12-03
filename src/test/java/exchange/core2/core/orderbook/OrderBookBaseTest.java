@@ -150,7 +150,7 @@ public abstract class OrderBookBaseTest {
      */
     @Test
     public void shouldAddGtcOrders() {
-
+//      after @BeforeEach order book BestBid=81593 < BestAsk=81599
         IOrderBook.processCommand(orderBook, OrderCommand.newOrder(GTC, 93, UID_1, 81598, 0, 1, ASK));
         expectedState.insertAsk(0, 81598, 1);
 
@@ -179,6 +179,7 @@ public abstract class OrderBookBaseTest {
      */
     @Test
     public void shouldIgnoredDuplicateOrder() {
+        //      after @BeforeEach order book BestBid=81593 < BestAsk=81599
         OrderCommand orderCommand = OrderCommand.newOrder(GTC, 1, UID_1, 81600, 0, 100, ASK);
         processAndValidate(orderCommand, SUCCESS);
         List<MatcherTradeEvent> events = orderCommand.extractEvents();
@@ -187,6 +188,7 @@ public abstract class OrderBookBaseTest {
 
     /**
      * Remove existing order
+     * after @BeforeEach order book BestBid=81593 < BestAsk=81599
      */
     @Test
     public void shouldRemoveBidOrder() {

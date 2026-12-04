@@ -132,6 +132,7 @@ public abstract class ITFeesMargin {
             assertThat(totalBal2.getClientsBalancesSum().get(CURRENECY_USD), is(0L));
             assertThat(totalBal2.getClientsBalancesSum().get(CURRENECY_JPY), is(jpyAmount1 + jpyAmount2 - jpyFees));
             assertThat(totalBal2.getOpenInterestLong().get(symbolId), is(30L));
+            assertThat(totalBal2.getOpenInterestShort().get(symbolId), is(30L));
         }
     }
 
@@ -218,6 +219,7 @@ public abstract class ITFeesMargin {
             assertThat(totalBal2.getClientsBalancesSum().get(CURRENECY_USD), is(0L));
             assertThat(totalBal2.getClientsBalancesSum().get(CURRENECY_JPY), is(jpyAmount1 + jpyAmount2 - jpyFees));
             assertThat(totalBal2.getOpenInterestLong().get(symbolId), is(30L));
+            assertThat(totalBal2.getOpenInterestShort().get(symbolId), is(30L));
         }
     }
 

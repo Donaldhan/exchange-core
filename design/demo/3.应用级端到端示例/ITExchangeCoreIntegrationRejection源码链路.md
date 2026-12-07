@@ -1,0 +1,31 @@
+
+
+# buy
+
+[](./ITExchangeCoreIntegrationRejection用例解析1.md)
+## buy no rejection tests
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiBuyNoRejectionMarginGtc
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiBuyNoRejectionExchangeGtc
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiBuyNoRejectionExchangeIoc
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiBuyNoRejectionMarginIoc
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiBuyNoRejectionExchangeFokB
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiBuyNoRejectionMarginFokB
+
+
+
+## buy with rejection tests
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiBuyWithRejectionMarginGtc
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiBuyWithRejectionExchangeGtc
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiBuyWithRejectionExchangeIoc
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiBuyWithRejectionMarginIoc
+
+
+# sell
+
+## sell no rejection tests
+
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiSellNoRejectionMarginGtc
+
+
+## sell with rejection tests
+exchange.core2.tests.integration.ITExchangeCoreIntegrationRejection.testMultiSellWithRejectionMarginGtc

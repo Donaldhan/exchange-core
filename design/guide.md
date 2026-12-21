@@ -17,7 +17,7 @@ https://github.com/aeron-io/aeron
 # todo
 1. 仔细研究分组控制：exchange.core2.core.processors.GroupingProcessor.processEvents
 
-
+[//]: # (2. 下单撮合等业务)
 
 
 
@@ -61,7 +61,11 @@ exchange.core2.core.ExchangeApi
 
 # 启动引擎
 
+1. 重放日志，启动日志刷盘
 exchange.core2.core.ExchangeCore.startup
 
 exchange.core2.core.processors.journaling.DiskSerializationProcessor.replayJournalFullAndThenEnableJouraling
 [历史日志重放](框架分析/历史日志重放.md)    
+
+# 撮合业务相关处理
+1. 下单：

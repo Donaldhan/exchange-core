@@ -15,19 +15,53 @@ https://github.com/aeron-io/aeron
 期货
 
 # todo
-exchange.core2.core.ExchangeCore.ExchangeCore 
-构造，待继续看，包含处理链及匹配引擎和风控引擎的链关系是如何构建的
-
-
-[//]: # (TODO)
-exchange.core2.core.processors.GroupingProcessor
+1. 仔细研究分组控制：exchange.core2.core.processors.GroupingProcessor.processEvents
 
 
 
-[Exchange Core2 配置](./配置.md)   
-[ExchangeCore构造](./ExchangeCore构造.md)      
-[DiskSerializationProcessor构造](./DiskSerializationProcessor构造.md)       
 
 
+# Exchange Core2初始化
+1. 初始化交易引擎订单簿、保证金等相关配置；
+2. 创建匹配引擎、风控引擎、结果处理器等相关处理器；
+[Exchange Core2 配置](框架分析/配置.md)      
+[ExchangeCore构造](框架分析/ExchangeCore构造.md)      
+[核心处理器链路](框架分析/核心处理器链路.md)    
+[MatchingEngineRouter构造函数源码分析](框架分析/MatchingEngineRouter构造函数源码分析.md)     
+[RiskEngine构造解析](框架分析/RiskEngine构造解析.md)   
+[GroupingProcessor解析](框架分析/GroupingProcessor解析.md)
+[DiskSerializationProcessor构造](框架分析/DiskSerializationProcessor构造.md)
+   exchange.core2.core.ExchangeCore.ExchangeCore
 
-[GroupingProcessor解析](./GroupingProcessor解析.md) 
+## 处理链路
+
+1. 命令分组处理
+exchange.core2.core.processors.GroupingProcessor.processEvents
+
+2. 写磁盘
+exchange.core2.core.processors.journaling.DiskSerializationProcessor.writeToJournal
+
+3. 风控引擎前置处理
+exchange.core2.core.processors.RiskEngine.preProcessCommand
+
+
+4. 处理订单
+exchange.core2.core.processors.MatchingEngineRouter.processOrder
+
+
+5. 风控引擎后处理
+exchange.core2.core.processors.RiskEngine.handlerRiskRelease
+
+6. 撮合结果处理器
+exchange.core2.core.processors.ResultsHandler.onEvent
+
+7. api处理结果
+exchange.core2.core.ExchangeApi.processResult
+exchange.core2.core.ExchangeApi
+
+# 启动引擎
+
+exchange.core2.core.ExchangeCore.startup
+
+exchange.core2.core.processors.journaling.DiskSerializationProcessor.replayJournalFullAndThenEnableJouraling
+[历史日志重放](框架分析/历史日志重放.md)    

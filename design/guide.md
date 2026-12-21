@@ -68,4 +68,59 @@ exchange.core2.core.processors.journaling.DiskSerializationProcessor.replayJourn
 [历史日志重放](框架分析/历史日志重放.md)    
 
 # 撮合业务相关处理
-1. 下单：
+
+## 添加Symblol
+
+[添加Symbol](框架分析/添加Symbol.md)
+
+exchange.core2.core.ExchangeApi.submitBinaryDataAsync
+exchange.core2.core.common.api.binary.BinaryCommandType.ADD_SYMBOLS
+exchange.core2.core.ExchangeApi.publishBinaryData(exchange.core2.core.common.cmd.OrderCommandType, net.openhft.chronicle.bytes.WriteBytesMarshallable, int, int, long, java.util.function.LongConsumer)
+exchange.core2.core.processors.journaling.DiskSerializationProcessor.writeToJournal
+风控预处理
+exchange.core2.core.processors.RiskEngine.preProcessCommand
+
+添加symbol到订单簿
+exchange.core2.core.processors.MatchingEngineRouter.processOrder
+exchange.core2.core.processors.BinaryCommandsProcessor.acceptBinaryFrame
+exchange.core2.core.processors.MatchingEngineRouter.handleBinaryMessage
+exchange.core2.core.processors.MatchingEngineRouter.addSymbol
+
+
+
+
+## 用管理
+
+添加账户及调整用户余额
+[添加账户](框架分析/添加账户.md)  
+
+
+
+exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
+exchange.core2.core.ExchangeApi.submitCommandAsync(com.lmax.disruptor.EventTranslatorOneArg<exchange.core2.core.common.cmd.OrderCommand,T>, T, java.util.function.Function<exchange.core2.core.common.cmd.OrderCommand,R>)
+
+添加用户
+exchange.core2.core.common.api.ApiAddUser
+exchange.core2.core.ExchangeApi.ADD_USER_TRANSLATOR
+
+调整用户余额
+exchange.core2.core.common.api.ApiAdjustUserBalance
+
+暂停用户
+
+恢复用户
+exchange.core2.core.common.api.ApiResumeUser
+
+exchange.core2.core.common.api.ApiSuspendUser
+
+[//]: # (TODO)
+
+## 日志落盘
+
+[//]: # (TODO)
+exchange.core2.core.processors.journaling.DiskSerializationProcessor.writeToJournal
+
+
+
+# 持久化
+exchange.core2.core.ExchangeApi.submitPersistCommandAsync

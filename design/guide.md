@@ -65,7 +65,47 @@ exchange.core2.core.ExchangeApi
 exchange.core2.core.ExchangeCore.startup
 
 exchange.core2.core.processors.journaling.DiskSerializationProcessor.replayJournalFullAndThenEnableJouraling
-[历史日志重放](框架分析/历史日志重放.md)    
+[历史日志重放](框架分析/历史日志重放.md)  
+
+
+# 用户管理
+
+添加账户及调整用户余额
+[用户操作解析](框架分析/用户操作解析.md)
+
+
+
+exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
+exchange.core2.core.ExchangeApi.submitCommandAsync(com.lmax.disruptor.EventTranslatorOneArg<exchange.core2.core.common.cmd.OrderCommand,T>, T, java.util.function.Function<exchange.core2.core.common.cmd.OrderCommand,R>)
+exchange.core2.core.processors.RiskEngine.preProcessCommand
+
+
+## 添加用户
+exchange.core2.core.common.api.ApiAddUser
+exchange.core2.core.ExchangeApi.ADD_USER_TRANSLATOR
+exchange.core2.core.processors.UserProfileService.addEmptyUserProfile
+exchange.core2.core.processors.UserProfileService.addEmptyUserProfile
+
+## 调整用户余额
+exchange.core2.core.common.api.ApiAdjustUserBalance
+资产为负则为提现，正则为充值
+exchange.core2.core.processors.RiskEngine.adjustBalance
+exchange.core2.core.processors.UserProfileService.balanceAdjustment
+
+## 暂停用户
+exchange.core2.core.common.api.ApiSuspendUser
+exchange.core2.core.ExchangeApi.SUSPEND_USER_TRANSLATOR
+确保没有仓位和资产
+exchange.core2.core.processors.UserProfileService.suspendUserProfile
+
+## 恢复用户
+exchange.core2.core.common.api.ApiResumeUser
+exchange.core2.core.ExchangeApi.RESUME_USER_TRANSLATOR
+允许从暂停状态恢复为激活状态
+exchange.core2.core.processors.UserProfileService.resumeUserProfile
+
+
+
 
 # 撮合业务相关处理
 
@@ -87,35 +127,12 @@ exchange.core2.core.processors.MatchingEngineRouter.handleBinaryMessage
 exchange.core2.core.processors.MatchingEngineRouter.addSymbol
 
 
-
-
-## 用管理
-
-添加账户及调整用户余额
-[添加账户](框架分析/添加账户.md)  
+## 下单、改单、撤单
 
 
 
-exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
-exchange.core2.core.ExchangeApi.submitCommandAsync(com.lmax.disruptor.EventTranslatorOneArg<exchange.core2.core.common.cmd.OrderCommand,T>, T, java.util.function.Function<exchange.core2.core.common.cmd.OrderCommand,R>)
 
-添加用户
-exchange.core2.core.common.api.ApiAddUser
-exchange.core2.core.ExchangeApi.ADD_USER_TRANSLATOR
-
-调整用户余额
-exchange.core2.core.common.api.ApiAdjustUserBalance
-
-暂停用户
-
-恢复用户
-exchange.core2.core.common.api.ApiResumeUser
-
-exchange.core2.core.common.api.ApiSuspendUser
-
-[//]: # (TODO)
-
-## 日志落盘
+# 日志落盘
 
 [//]: # (TODO)
 exchange.core2.core.processors.journaling.DiskSerializationProcessor.writeToJournal

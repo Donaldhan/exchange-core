@@ -18,7 +18,7 @@ https://github.com/aeron-io/aeron
 1. 仔细研究分组控制：exchange.core2.core.processors.GroupingProcessor.processEvents
 
 [//]: # (2. 下单撮合等业务)
-
+exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
 
 
 # Exchange Core2初始化
@@ -105,6 +105,11 @@ exchange.core2.core.ExchangeApi.RESUME_USER_TRANSLATOR
 exchange.core2.core.processors.UserProfileService.resumeUserProfile
 
 
+## 用户报告查询
+
+[//]: # (TODO)
+SingleUserReportQuery
+exchange.core2.core.ExchangeApi.processReport
 
 
 # 撮合业务相关处理
@@ -127,7 +132,140 @@ exchange.core2.core.processors.MatchingEngineRouter.handleBinaryMessage
 exchange.core2.core.processors.MatchingEngineRouter.addSymbol
 
 
-## 下单、改单、撤单
+## 下单
+ApiPlaceOrder
+exchange.core2.core.ExchangeApi.NEW_ORDER_TRANSLATOR
+
+### 风控预处理
+
+[下单的风控预处理](框架分析/下单的风控预处理.md)
+
+UID 分片，检查用户、Symbol、资金和保证金。
+- 现货：扣减预留余额。
+- 合约：增加 pendingBuySize / pendingSellSize。
+
+检查账户，币种，现货账户余额足够，合约保证金足够
+
+exchange.core2.core.processors.RiskEngine.preProcessCommand
+exchange.core2.core.processors.RiskEngine.placeOrderRiskCheck
+exchange.core2.core.processors.RiskEngine.placeOrder
+
+
+现货
+exchange.core2.core.processors.RiskEngine.placeExchangeOrder
+
+期货
+
+[下单的合约保证金风控](框架分析/下单的合约保证金风控.md)
+
+
+
+
+### 撮合处理
+[//]: # (TODO)
+
+
+Symbol 分片，检查 R1 结果。
+- 允许：进入 OrderBook。
+- 不允许：不修改订单簿。
+- 允许后：成交、挂单或拒绝。
+- 
+exchange.core2.core.processors.MatchingEngineRouter.processOrder
+exchange.core2.core.processors.MatchingEngineRouter.processMatchingCommand
+
+创建订单
+
+[下单新订单产生两种订单簿的处理方式](框架分析/下单新订单产生两种订单簿的处理方式.md)    
+exchange.core2.core.orderbook.OrderBookNaiveImpl.newOrder
+exchange.core2.core.orderbook.OrderBookDirectImpl.newOrder
+
+#### GTC
+1. 获取当前价格的匹配订单桶；
+2. 尝试撮合并生成交易事件；
+3. 如果没有成交，则添加订单，到orderBook；
+4. 填充L2行情数量：订单簿给定深度的买卖订单价格信息（价格，价格桶总量，订单数量）
+
+
+exchange.core2.core.orderbook.OrderBookNaiveImpl.newOrderPlaceGtc
+exchange.core2.core.orderbook.OrderBookDirectImpl.newOrderPlaceGtc
+
+##### OrderBookNaiveImpl
+获取价格桶
+exchange.core2.core.orderbook.OrderBookNaiveImpl.subtreeForMatching
+尝试撮合
+exchange.core2.core.orderbook.OrderBookNaiveImpl.tryMatchInstantly
+撮合
+exchange.core2.core.orderbook.OrdersBucketNaive.match
+
+[//]: #  (TODO 为什么是这样的,不应该以maker的价格成交吗？具体说明，exchange.core2.core.orderbook.OrderBookDirectImpl.tryMatchInstantly
+中为什么没有类似的逻辑)
+```
+            final long bidderHoldPrice = order.action == OrderAction.ASK ? activeOrder.getReserveBidPrice() : order.reserveBidPrice;
+
+```
+##### OrderBookDirectImpl
+exchange.core2.core.orderbook.OrderBookDirectImpl.tryMatchInstantly
+
+
+exchange.core2.core.orderbook.OrderBookEventsHelper.sendTradeEvent
+
+[下单GTC撮合OrderBookDirectImpl](框架分析/下单GTC撮合OrderBookDirectImpl.md)
+exchange.core2.core.orderbook.OrderBookDirectImpl.newOrderPlaceGtc
+exchange.core2.core.orderbook.OrderBookDirectImpl.insertOrder
+
+
+#### IOC
+[//]: # (TODO)
+exchange.core2.core.orderbook.OrderBookDirectImpl.newOrderMatchIoc
+exchange.core2.core.orderbook.OrderBookNaiveImpl.newOrderMatchIoc
+
+#### FOK_BUDGET 
+[//]: # (TODO)
+exchange.core2.core.orderbook.OrderBookNaiveImpl.newOrderMatchFokBudget   
+exchange.core2.core.orderbook.OrderBookDirectImpl.newOrderMatchFokBudget   
+
+#### 获取订单簿快照
+获取订单簿给定深度的买卖订单价格信息（价格，价格桶总量，订单数量）
+exchange.core2.core.orderbook.IOrderBook.getL2MarketDataSnapshot(int)
+
+### 风控后处理
+   
+根据 MatcherTradeEvent 处理：
+- TRADE：资产结算、持仓更新、手续费。
+- REJECT / REDUCE：释放未成交预留。
+- L2：更新 LastPriceCache
+
+exchange.core2.core.processors.RiskEngine.handlerRiskRelease
+现货
+exchange.core2.core.processors.UserProfileService.getUserProfileOrAddSuspended
+期货
+
+
+## 改单
+[//]: # (TODO)
+
+ApiMoveOrder
+exchange.core2.core.ExchangeApi.MOVE_ORDER_TRANSLATOR
+
+## 减单
+[//]: # (TODO)
+
+ApiReduceOrder
+exchange.core2.core.ExchangeApi.REDUCE_ORDER_TRANSLATOR
+
+## 撤单
+[//]: # (TODO)
+
+ApiCancelOrder
+exchange.core2.core.ExchangeApi.CANCEL_ORDER_TRANSLATOR
+
+
+## 请求订单簿
+[//]: # (TODO)
+
+exchange.core2.core.ExchangeApi.requestOrderBookAsync
+exchange.core2.core.ExchangeApi.ORDER_BOOK_REQUEST_TRANSLATOR
+
 
 
 

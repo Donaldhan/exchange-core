@@ -50,13 +50,14 @@ exchange.core2.core.processors.ResultsHandler.onEvent
 exchange.core2.core.ExchangeApi.processResult
 exchange.core2.core.ExchangeApi
 
-# 启动引擎
+## 启动引擎
 
 1. 重放日志，启动日志刷盘
-exchange.core2.core.ExchangeCore.startup
+   exchange.core2.core.ExchangeCore.startup
 
 exchange.core2.core.processors.journaling.DiskSerializationProcessor.replayJournalFullAndThenEnableJouraling
-[历史日志重放](框架分析/历史日志重放.md)  
+[历史日志重放](框架分析/历史日志重放.md)
+
 
 
 # 用户管理
@@ -308,19 +309,28 @@ exchange.core2.core.ExchangeApi.ORDER_BOOK_REQUEST_TRANSLATOR
 exchange.core2.core.orderbook.IOrderBook.getL2MarketDataSnapshot(int)
 
 
-## 请求持久化
-[//]: # (TODO)
-
-exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
-exchange.core2.core.ExchangeApi.submitPersistCommandAsync
-exchange.core2.core.processors.RiskEngine.preProcessCommand
-
-
-
 # 日志落盘
 
-[//]: # (TODO)
+[日志落盘](框架分析/日志落盘.md)
+
+
+命令进入 Journal，并不代表：
+- 风控检查通过。
+- 撮合成功。
+- 资金结算完成。
+- API 最终返回成功。
+  它记录的是需要重新执行的命令，而不是已经确认成功的业务结果。
+- 
 exchange.core2.core.processors.journaling.DiskSerializationProcessor.writeToJournal
+
+
+
+PERSIST_STATE_MATCHING((byte) 110, true),
+PERSIST_STATE_RISK((byte) 111, true),
+
+[//]: # (TODO)
+[历史日志重放](框架分析/历史日志重放.md)
+
 
 
 
@@ -341,3 +351,23 @@ exchange.core2.core.processors.journaling.DiskSerializationProcessor.writeToJour
 # 持久化
 [//]: # (TODO)
 exchange.core2.core.ExchangeApi.submitPersistCommandAsync
+exchange.core2.core.common.api.ApiPersistState
+
+
+## 请求持久化
+[//]: # (TODO)
+
+exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
+exchange.core2.core.ExchangeApi.submitPersistCommandAsync
+exchange.core2.core.processors.RiskEngine.preProcessCommand
+
+# 重置
+[//]: # (TODO)
+
+exchange.core2.core.common.api.ApiReset
+exchange.core2.core.ExchangeApi.RESET_TRANSLATOR
+
+# 
+[//]: # (TODO)
+exchange.core2.core.ExchangeApi.NOP_TRANSLATOR
+exchange.core2.core.common.api.ApiNop

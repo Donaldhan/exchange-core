@@ -328,44 +328,74 @@ exchange.core2.core.processors.journaling.DiskSerializationProcessor.writeToJour
 PERSIST_STATE_MATCHING((byte) 110, true),
 PERSIST_STATE_RISK((byte) 111, true),
 
-[//]: # (TODO)
 [历史日志重放](框架分析/历史日志重放.md)
 
 
 
 
-# 快照
+
+
+
+# 快照持久化
+发送风控和撮合引擎的持久化命令
+
+exchange.core2.core.ExchangeApi.submitPersistCommandAsync
+exchange.core2.core.common.api.ApiPersistState
+exchange.core2.core.ExchangeApi.submitPersistCommandAsync
+exchange.core2.core.ExchangeApi.publishPersistCmd
+
+
+
+## 风控引擎快照
+PERSIST_STATE_RISK
+exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
+exchange.core2.core.ExchangeApi.submitPersistCommandAsync
+exchange.core2.core.processors.RiskEngine.preProcessCommand
+
 [//]: # (TODO)
 
-## 撮合引擎
+exchange.core2.core.processors.journaling.DiskSerializationProcessor.storeData
+exchange.core2.core.processors.RiskEngine.writeMarshallable
+
+## 撮合引擎快照
+PERSIST_STATE_MATCHING   
 
 [//]: # (TODO)
-## 风控引擎
-[//]: # (TODO)
+
+
+exchange.core2.core.processors.journaling.DiskSerializationProcessor.storeData
+exchange.core2.core.processors.MatchingEngineRouter.writeMarshallable
+
 
 
 # 启动快照恢复
 [//]: # (TODO)
 
 
-# 持久化
-[//]: # (TODO)
-exchange.core2.core.ExchangeApi.submitPersistCommandAsync
-exchange.core2.core.common.api.ApiPersistState
-
-
-## 请求持久化
-[//]: # (TODO)
-
-exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
-exchange.core2.core.ExchangeApi.submitPersistCommandAsync
-exchange.core2.core.processors.RiskEngine.preProcessCommand
 
 # 重置
-[//]: # (TODO)
-
 exchange.core2.core.common.api.ApiReset
 exchange.core2.core.ExchangeApi.RESET_TRANSLATOR
+
+风控重置
+exchange.core2.core.processors.RiskEngine.reset
+
+```java
+  public void reset() {
+        userProfileService.reset();
+        symbolSpecificationProvider.reset();
+        binaryCommandsProcessor.reset();
+        lastPriceCache.clear();
+        fees.clear();
+        adjustments.clear();
+        suspends.clear();
+    }
+```
+
+撮合引擎重置 ：清楚订单簿和二进制命令处理器
+org.eclipse.collections.impl.map.mutable.primitive.IntObjectHashMap.clear
+exchange.core2.core.processors.MatchingEngineRouter.processOrder
+exchange.core2.core.processors.BinaryCommandsProcessor.reset
 
 # 
 [//]: # (TODO)

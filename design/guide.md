@@ -8,18 +8,8 @@ https://github.com/aeron-io/aeron
 
 * 熟悉业务流程参见demo文件夹
 
-下单撮合
-
-现货
-
-期货
-
 # todo
 1. 仔细研究分组控制：exchange.core2.core.processors.GroupingProcessor.processEvents
-
-[//]: # (2. 下单撮合等业务)
-exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
-
 
 # Exchange Core2初始化
 1. 初始化交易引擎订单簿、保证金等相关配置；
@@ -43,6 +33,7 @@ exchange.core2.core.processors.journaling.DiskSerializationProcessor.writeToJour
 
 3. 风控引擎前置处理
 exchange.core2.core.processors.RiskEngine.preProcessCommand
+[风控预处理结果Code分片处理](框架分析/风控预处理结果Code分片处理.md)
 
 
 4. 处理订单
@@ -107,12 +98,35 @@ exchange.core2.core.processors.UserProfileService.resumeUserProfile
 
 ## 用户报告查询
 
-[//]: # (TODO)
+[查询用户资产订单仓位报告](框架分析/查询用户资产订单仓位报告.md)  
 SingleUserReportQuery
-exchange.core2.core.ExchangeApi.processReport
+exchange.core2.core.ExchangeApi.processReport   
+exchange.core2.core.ExchangeApi.submitQueryAsync
+exchange.core2.core.ExchangeApi.publishQuery
+exchange.core2.core.ExchangeApi.publishBinaryData(exchange.core2.core.common.cmd.OrderCommandType, net.openhft.chronicle.bytes.WriteBytesMarshallable, int, int, long, java.util.function.LongConsumer)  
+exchange.core2.core.ExchangeApi.publishBinaryMessageFragment   
+exchange.core2.core.processors.BinaryCommandsProcessor.acceptBinaryFrame
+exchange.core2.core.common.api.reports.SingleUserReportQuery.process(exchange.core2.core.processors.RiskEngine)
+exchange.core2.core.common.api.reports.SingleUserReportQuery.process(exchange.core2.core.processors.MatchingEngineRouter)
+
+exchange.core2.core.orderbook.OrderBookEventsHelper.createBinaryEventsChain
+exchange.core2.core.utils.UnsafeUtils.appendEventsVolatile
+
+
+exchange.core2.core.common.api.reports.SingleUserReportQuery.createResult
+
+
+## 总余额资产查询
+exchange.core2.core.common.api.reports.TotalCurrencyBalanceReportQuery.process(exchange.core2.core.processors.RiskEngine)
+exchange.core2.core.common.api.reports.TotalCurrencyBalanceReportQuery.process(exchange.core2.core.processors.MatchingEngineRouter)
+
+## 状态hash报告查询
+exchange.core2.core.common.api.reports.StateHashReportQuery.process(exchange.core2.core.processors.RiskEngine)
+exchange.core2.core.common.api.reports.StateHashReportQuery.process(exchange.core2.core.processors.MatchingEngineRouter)
 
 
 # 撮合业务相关处理
+
 
 ## 添加Symblol
 
@@ -162,14 +176,12 @@ exchange.core2.core.processors.RiskEngine.placeExchangeOrder
 
 
 ### 撮合处理
-[//]: # (TODO)
-
 
 Symbol 分片，检查 R1 结果。
 - 允许：进入 OrderBook。
 - 不允许：不修改订单簿。
 - 允许后：成交、挂单或拒绝。
-- 
+- 风控
 exchange.core2.core.processors.MatchingEngineRouter.processOrder
 exchange.core2.core.processors.MatchingEngineRouter.processMatchingCommand
 
@@ -195,14 +207,13 @@ exchange.core2.core.orderbook.OrderBookNaiveImpl.subtreeForMatching
 尝试撮合
 exchange.core2.core.orderbook.OrderBookNaiveImpl.tryMatchInstantly
 撮合
+
+[下单资金预留处理](框架分析/下单资金预留处理.md)   
+[下单FOK场景预留金额处理](框架分析/下单FOK场景预留金额处理.md)  
+
 exchange.core2.core.orderbook.OrdersBucketNaive.match
 
-[//]: #  (TODO 为什么是这样的,不应该以maker的价格成交吗？具体说明，exchange.core2.core.orderbook.OrderBookDirectImpl.tryMatchInstantly
-中为什么没有类似的逻辑)
-```
-            final long bidderHoldPrice = order.action == OrderAction.ASK ? activeOrder.getReserveBidPrice() : order.reserveBidPrice;
 
-```
 ##### OrderBookDirectImpl
 exchange.core2.core.orderbook.OrderBookDirectImpl.tryMatchInstantly
 
@@ -215,12 +226,12 @@ exchange.core2.core.orderbook.OrderBookDirectImpl.insertOrder
 
 
 #### IOC
-[//]: # (TODO)
+未成交的不分产生拒绝事件 
 exchange.core2.core.orderbook.OrderBookDirectImpl.newOrderMatchIoc
 exchange.core2.core.orderbook.OrderBookNaiveImpl.newOrderMatchIoc
 
 #### FOK_BUDGET 
-[//]: # (TODO)
+需要检查预算是否足够
 exchange.core2.core.orderbook.OrderBookNaiveImpl.newOrderMatchFokBudget   
 exchange.core2.core.orderbook.OrderBookDirectImpl.newOrderMatchFokBudget   
 
@@ -242,31 +253,67 @@ exchange.core2.core.processors.UserProfileService.getUserProfileOrAddSuspended
 
 
 ## 改单
-[//]: # (TODO)
+1. 无风控预处理 ；
+2. 针对现货，改价不能大于当前预留价格；将订单从原始订单价格桶移除，并尝试撮合，如果没有完全成交，则添加到新的订单价格桶；
+3. 后续风控处理逻辑与下单一致； 根据 MatcherTradeEvent 处理：
+- TRADE：资产结算、持仓更新、手续费。
+- REJECT / REDUCE：释放未成交预留。
+- L2：更新 LastPriceCache
 
 ApiMoveOrder
 exchange.core2.core.ExchangeApi.MOVE_ORDER_TRANSLATOR
 
-## 减单
-[//]: # (TODO)
+exchange.core2.core.orderbook.OrderBookNaiveImpl.moveOrder
 
+exchange.core2.core.orderbook.OrderBookDirectImpl.removeOrder
+
+exchange.core2.core.processors.RiskEngine.handlerRiskRelease
+
+
+## 减单
+1. 无风控预处理
+2. 如果减单后，没有待成交的size，则从订单簿和价格桶移除订单，释放未成交预留资产；
 ApiReduceOrder
 exchange.core2.core.ExchangeApi.REDUCE_ORDER_TRANSLATOR
 
+exchange.core2.core.orderbook.OrderBookNaiveImpl.reduceOrder
+exchange.core2.core.orderbook.OrderBookDirectImpl.reduceOrder
+触发减单事件
+exchange.core2.core.orderbook.OrderBookEventsHelper.sendReduceEvent
+
+释放未成交预留资产
+exchange.core2.core.processors.RiskEngine.handlerRiskRelease
+exchange.core2.core.processors.RiskEngine.handleMatcherRejectReduceEventExchange
+
 ## 撤单
-[//]: # (TODO)
+
+1. 无风控预处理
+2.从订单簿和价格桶移除订单，释放未成交预留资产；
 
 ApiCancelOrder
 exchange.core2.core.ExchangeApi.CANCEL_ORDER_TRANSLATOR
+exchange.core2.core.orderbook.OrderBookNaiveImpl.cancelOrder
+exchange.core2.core.orderbook.OrderBookDirectImpl.cancelOrder   
+   触发减单事件
+exchange.core2.core.orderbook.OrderBookEventsHelper.sendReduceEvent
+
+exchange.core2.core.processors.RiskEngine.handlerRiskRelease
+
 
 
 ## 请求订单簿
-[//]: # (TODO)
 
 exchange.core2.core.ExchangeApi.requestOrderBookAsync
 exchange.core2.core.ExchangeApi.ORDER_BOOK_REQUEST_TRANSLATOR
+exchange.core2.core.orderbook.IOrderBook.getL2MarketDataSnapshot(int)
 
 
+## 请求持久化
+[//]: # (TODO)
+
+exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
+exchange.core2.core.ExchangeApi.submitPersistCommandAsync
+exchange.core2.core.processors.RiskEngine.preProcessCommand
 
 
 
@@ -277,5 +324,20 @@ exchange.core2.core.processors.journaling.DiskSerializationProcessor.writeToJour
 
 
 
+# 快照
+[//]: # (TODO)
+
+## 撮合引擎
+
+[//]: # (TODO)
+## 风控引擎
+[//]: # (TODO)
+
+
+# 启动快照恢复
+[//]: # (TODO)
+
+
 # 持久化
+[//]: # (TODO)
 exchange.core2.core.ExchangeApi.submitPersistCommandAsync

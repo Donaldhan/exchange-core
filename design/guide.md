@@ -330,12 +330,6 @@ PERSIST_STATE_RISK((byte) 111, true),
 
 [历史日志重放](框架分析/历史日志重放.md)
 
-
-
-
-
-
-
 # 快照持久化
 发送风控和撮合引擎的持久化命令
 
@@ -344,32 +338,104 @@ exchange.core2.core.common.api.ApiPersistState
 exchange.core2.core.ExchangeApi.submitPersistCommandAsync
 exchange.core2.core.ExchangeApi.publishPersistCmd
 
+[快照持久化](框架分析/快照持久化.md)
+[Snapshot和Journal存在的问题及生产级改造方案](框架分析/Snapshot和Journal存在的问题及生产级改造方案.md)
 
-
-## 风控引擎快照
-PERSIST_STATE_RISK
-exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
-exchange.core2.core.ExchangeApi.submitPersistCommandAsync
-exchange.core2.core.processors.RiskEngine.preProcessCommand
-
-[//]: # (TODO)
-
-exchange.core2.core.processors.journaling.DiskSerializationProcessor.storeData
-exchange.core2.core.processors.RiskEngine.writeMarshallable
 
 ## 撮合引擎快照
 PERSIST_STATE_MATCHING   
+ISerializationProcessor.SerializedModuleType.MATCHING_ENGINE_ROUTER
 
-[//]: # (TODO)
+1. 将分片及分片mask及订单簿写到快照文件中；
+2. 将当前时间戳，seq，snapshotId，type，instanceId写到主log文件中；
 
 
 exchange.core2.core.processors.journaling.DiskSerializationProcessor.storeData
 exchange.core2.core.processors.MatchingEngineRouter.writeMarshallable
 
+```java
+public void writeMarshallable(BytesOut bytes) {
+        bytes.writeInt(shardId).writeLong(shardMask);
+        binaryCommandsProcessor.writeMarshallable(bytes);
+
+        // write orderBooks
+        SerializationUtils.marshallIntHashMap(orderBooks, bytes);
+        }
+```
+
+//exchange.core2.core.processors.journaling.DiskSerializationProcessor.storeData
+```java
+ try (final OutputStream os = Files.newOutputStream(resolveMainLogPath(), StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
+                os.write((System.currentTimeMillis() + " seq=" + seq + " timestampNs=" + timestampNs + " snapshotId=" + snapshotId + " type=" + type.code + " instance=" + instanceId + "\n").getBytes());
+            }
+
+
+
+private Path resolveMainLogPath() {
+        return folder.resolve(String.format("%s.eca", exchangeId));
+```
+
+
+
+
+## 风控引擎快照
+PERSIST_STATE_RISK
+ISerializationProcessor.SerializedModuleType.RISK_ENGINE
+exchange.core2.core.ExchangeApi.submitCommandAsync(exchange.core2.core.common.api.ApiCommand)
+exchange.core2.core.ExchangeApi.submitPersistCommandAsync
+exchange.core2.core.processors.RiskEngine.preProcessCommand
+
+1. 将分片及分片mask及用户、symbol，最新成交价，fee等信息写到快照文件中；
+2. 将当前时间戳，seq，snapshotId，type，instanceId写到主log文件中；
+[//]: # (exchange.core2.core.processors.RiskEngine.writeMarshallable)
+```java
+  public void writeMarshallable(BytesOut bytes) {
+
+        bytes.writeInt(shardId).writeLong(shardMask);
+
+        symbolSpecificationProvider.writeMarshallable(bytes);
+        userProfileService.writeMarshallable(bytes);
+        binaryCommandsProcessor.writeMarshallable(bytes);
+        SerializationUtils.marshallIntHashMap(lastPriceCache, bytes);
+        SerializationUtils.marshallIntLongHashMap(fees, bytes);
+        SerializationUtils.marshallIntLongHashMap(adjustments, bytes);
+        SerializationUtils.marshallIntLongHashMap(suspends, bytes);
+    }
+
+```
+
+
+在 PERSIST_STATE_RISK 处理时，Journal Handler 有特殊逻辑：
+
+它说明 Risk Snapshot 命令不仅会触发 RiskEngine 保存快照，还会通知 Journal Processor：
+1. 注册新的 Snapshot 元信息。
+2. 将当前 Journal 的基础 Snapshot ID 更新为新的 dumpId。
+3. 强制刷出当前 Journal 缓冲区。
+4. 切换到新的 Journal 文件序列。
+
+
+[//]: #  (TODO,关闭刷到磁盘上)
 
 
 # 启动快照恢复
-[//]: # (TODO)
+
+## 撮合引擎
+
+从快照文件，恢复分片及分片mask及订单簿；
+
+exchange.core2.core.processors.MatchingEngineRouter.MatchingEngineRouter
+ISerializationProcessor.SerializedModuleType.MATCHING_ENGINE_ROUTER
+exchange.core2.core.processors.journaling.DiskSerializationProcessor.loadData
+
+
+
+## 风控引擎
+
+从快照文件，恢复分片及分片mask及用户、symbol，最新成交价，fee等信息；
+
+exchange.core2.core.processors.RiskEngine.RiskEngine
+ISerializationProcessor.SerializedModuleType.MATCHING_ENGINE_ROUTER
+exchange.core2.core.processors.journaling.DiskSerializationProcessor.loadData
 
 
 
@@ -397,7 +463,7 @@ org.eclipse.collections.impl.map.mutable.primitive.IntObjectHashMap.clear
 exchange.core2.core.processors.MatchingEngineRouter.processOrder
 exchange.core2.core.processors.BinaryCommandsProcessor.reset
 
-# 
-[//]: # (TODO)
+#  ApiNop 
+无任何操作
 exchange.core2.core.ExchangeApi.NOP_TRANSLATOR
 exchange.core2.core.common.api.ApiNop

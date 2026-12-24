@@ -8,8 +8,20 @@ https://github.com/aeron-io/aeron
 
 * 熟悉业务流程参见demo文件夹
 
-# todo
-1. 仔细研究分组控制：exchange.core2.core.processors.GroupingProcessor.processEvents
+# tip
+* 但它仍然不等于具备生产级快照事务语义：例如，快照文件部分写入、主日志元信息写入失败、进程崩溃后的残留文件，都需要单独处理。；
+* 此前源码分析发现，Sequence Gap 目前是 WARN，而不是立即终止恢复。;
+* 期权暂不支持；
+* 期货杠杆；
+
+[日志落盘](框架分析/日志落盘.md)
+[历史日志重放](框架分析/历史日志重放.md)
+[快照持久化](框架分析/快照持久化.md)
+[Snapshot和Journal存在的问题及生产级改造方案](框架分析/Snapshot和Journal存在的问题及生产级改造方案.md)
+[当前存在的问题](框架分析/当前存在的问题.md)
+
+
+
 
 # Exchange Core2初始化
 1. 初始化交易引擎订单簿、保证金等相关配置；
@@ -21,7 +33,7 @@ https://github.com/aeron-io/aeron
 [RiskEngine构造解析](框架分析/RiskEngine构造解析.md)   
 [GroupingProcessor解析](框架分析/GroupingProcessor解析.md)
 [DiskSerializationProcessor构造](框架分析/DiskSerializationProcessor构造.md)
-   exchange.core2.core.ExchangeCore.ExchangeCore
+exchange.core2.core.ExchangeCore.ExchangeCore
 
 ## 处理链路
 
@@ -187,12 +199,14 @@ exchange.core2.core.processors.RiskEngine.preProcessCommand
 
 
 # 关闭引擎
-[//]: #  (TODO,关闭刷到磁盘上)
+
+关闭刷日志到磁盘
 
 exchange.core2.core.ExchangeCore.shutdown()
+exchange.core2.core.ExchangeCore.SHUTDOWN_SIGNAL_TRANSLATOR
 
-
-
+exchange.core2.core.processors.TwoStepMasterProcessor.processEvents
+exchange.core2.core.processors.journaling.DiskSerializationProcessor.writeToJournal
 
 
 # 用户管理
